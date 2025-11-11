@@ -1,0 +1,62 @@
+#-----------------------------------------------------------------------------------------------#
+# OpenRGB qmake Configuration for MinGW Build                                                   #
+#-----------------------------------------------------------------------------------------------#
+
+# Compiler configuration with absolute paths
+QMAKE_CXX = C:/Qt/Tools/mingw810_64/bin/g++.exe
+QMAKE_CC = C:/Qt/Tools/mingw810_64/bin/gcc.exe
+QMAKE_LINK = C:/Qt/Tools/mingw810_64/bin/g++.exe
+
+# C++17 Standard (required for std::filesystem)
+QMAKE_CXXFLAGS += -std=c++17
+
+# MinGW-specific UTF-8 encoding
+QMAKE_CXXFLAGS += -finput-charset=UTF-8 -fexec-charset=UTF-8
+
+# Optimization flags for release builds
+QMAKE_CXXFLAGS_RELEASE += -O2 -march=native
+
+# Parallel compilation support
+QMAKE_CXXFLAGS += -pipe
+
+# Suppress some common warnings
+QMAKE_CXXFLAGS += -Wno-deprecated-declarations -Wno-unused-parameter
+
+# Git information (hardcoded since git commands fail)
+DEFINES += GIT_COMMIT_ID=\\\"unknown\\\"
+DEFINES += GIT_COMMIT_DATE=\\\"2024-11-10\\\"
+DEFINES += GIT_BRANCH=\\\"main\\\"
+
+# Build configuration
+CONFIG += release
+CONFIG += warn_off
+
+# Qt modules required
+QT += core gui widgets network
+
+# Filesystem library linking for MinGW 8.1.0
+# Note: MinGW 8.1.0 requires explicit -lstdc++fs for std::filesystem
+unix|win32-g++ {
+    LIBS += -lstdc++fs
+}
+
+# Windows-specific settings
+win32 {
+    # Console output for debugging
+    CONFIG += console
+    
+    # Version information
+    VERSION = 0.9.0
+    
+    # Windows subsystem
+    QMAKE_LFLAGS_WINDOWS = -Wl,-subsystem,console
+}
+
+# Build paths
+MOC_DIR = build/moc
+OBJECTS_DIR = build/obj
+RCC_DIR = build/rcc
+UI_DIR = build/ui
+
+# Suppress qmake warnings
+CONFIG += no_batch
