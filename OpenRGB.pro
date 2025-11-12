@@ -147,6 +147,7 @@ INCLUDEPATH +=                                                                  
     dependencies/hueplusplus-1.2.0/include                                                      \
     dependencies/hueplusplus-1.2.0/include/hueplusplus                                          \
     dependencies/httplib                                                                        \
+    dependencies/cppzmq                                                                         \
     dependencies/json/                                                                          \
     dependencies/mdns                                                                           \
     dmiinfo/                                                                                    \
@@ -173,6 +174,7 @@ HEADERS +=                                                                      
     Colors.h                                                                                    \
     dependencies/ColorWheel/ColorWheel.h                                                        \
     dependencies/json/nlohmann/json.hpp                                                         \
+    HeadsetControlClient.h                                                                      \
     LogManager.h                                                                                \
     NetworkClient.h                                                                             \
     NetworkProtocol.h                                                                           \
@@ -246,6 +248,7 @@ SOURCES +=                                                                      
     cli.cpp                                                                                     \
     dmiinfo/dmiinfo.cpp                                                                         \
     LogManager.cpp                                                                              \
+    HeadsetControlClient.cpp                                                                    \
     NetworkClient.cpp                                                                           \
     NetworkProtocol.cpp                                                                         \
     NetworkServer.cpp                                                                           \
@@ -327,12 +330,14 @@ TRANSLATIONS +=                                                                 
 #-----------------------------------------------------------------------------------------------#
 win32:QMAKE_CXXFLAGS += /utf-8
 win32:INCLUDEPATH +=                                                                            \
+    ../vcpkg/installed/x64-windows/include                                                      \
     dependencies/display-library/include                                                        \
     dependencies/hidapi-win/include                                                             \
     dependencies/libusb-1.0.27/include                                                          \
     dependencies/mbedtls-3.2.1/include                                                          \
     dependencies/NVFC                                                                           \
     dependencies/PawnIO                                                                         \
+    dependencies/cppzmq                                                                         \
     i2c_smbus/Windows                                                                           \
     wmi/                                                                                        \
 
@@ -377,6 +382,7 @@ win32:contains(QMAKE_TARGET.arch, x86_64) {
         -L"$$PWD/dependencies/hidapi-win/x64/" -lhidapi                                         \
         -L"$$PWD/dependencies/mbedtls-3.2.1/lib/x64/" -lmbedcrypto -lmbedtls -lmbedx509         \
         -L"$$PWD/dependencies/PawnIO/" -lPawnIOLib                                              \
+        -L"$$PWD/../vcpkg/installed/x64-windows/lib" -llibzmq-mt-4_3_5                          \
 }
 
 win32:contains(QMAKE_TARGET.arch, x86) {
@@ -434,6 +440,7 @@ win32:contains(QMAKE_TARGET.arch, x86_64) {
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/libusb-1.0.27/VS2019/MS64/dll/libusb-1.0.dll)\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/hidapi-win/x64/hidapi.dll                   )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/PawnIO/PawnIOLib.dll                        )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
+    copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/../vcpkg/installed/x64-windows/bin/libzmq-mt-4_3_5.dll  )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/PawnIO/modules/SmbusPIIX4.bin               )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/PawnIO/modules/SmbusI801.bin                )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)
     copydata.commands += $(COPY_FILE) \"$$shell_path($$PWD/dependencies/PawnIO/modules/SmbusNCT6793.bin             )\" \"$$shell_path($$DESTDIR)\" $$escape_expand(\n\t)

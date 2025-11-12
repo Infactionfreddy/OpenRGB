@@ -30,6 +30,10 @@ Build/
 .vs
 .idea
 
+# Backups (source code backups - not for git)
+backups/
+../backups/
+
 # Generic Files
 .DS_Store
 Thumbs.db
@@ -39,6 +43,7 @@ Thumbs.db
 !dependencies/**/*.exe
 *.bat
 !dependencies/**/*.bat
+!scripts/**/*.bat
 
 # C++ objects and libs
 *.a

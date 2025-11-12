@@ -17,21 +17,22 @@
 
 /*---------------------------------------------------------*\
 | Try to connect to HeadsetControl ZeroMQ server            |
+| Uses SHORT timeout to prevent blocking                    |
 \*---------------------------------------------------------*/
 bool CheckHeadsetControlServer(const std::string& endpoint)
 {
     HeadsetControlClient test_client(endpoint);
     
-    LOG_INFO("[CorsairHS80] Attempting to connect to HeadsetControl server at %s", endpoint.c_str());
+    LOG_DEBUG("[CorsairHS80] Quick check: Attempting to connect to HeadsetControl server at %s", endpoint.c_str());
     
+    // Connect() now has 500ms timeout - won't block for long
     if(!test_client.Connect())
     {
-        LOG_WARNING("[CorsairHS80] Could not connect to HeadsetControl server");
-        LOG_WARNING("[CorsairHS80] Make sure HeadsetControl is running: headsetcontrol -S");
+        LOG_DEBUG("[CorsairHS80] Server not reachable (timeout after 500ms)");
         return false;
     }
     
-    // Get device info to verify it's an HS80
+    // Quick ping test - get device info to verify connection
     HeadsetControlClient::DeviceInfo info;
     if(test_client.GetInfo(info))
     {
@@ -46,12 +47,12 @@ bool CheckHeadsetControlServer(const std::string& endpoint)
         }
         else
         {
-            LOG_INFO("[CorsairHS80] Connected device is not a Corsair device");
+            LOG_DEBUG("[CorsairHS80] Connected device is not a Corsair device");
         }
     }
     else
     {
-        LOG_WARNING("[CorsairHS80] Could not get device info from server");
+        LOG_DEBUG("[CorsairHS80] Could not get device info from server");
     }
     
     test_client.Disconnect();
@@ -61,26 +62,37 @@ bool CheckHeadsetControlServer(const std::string& endpoint)
 void DetectCorsairHS80Controllers()
 {
     static bool already_detected = false;
+    static bool server_check_failed = false;
     
+    // If already detected, skip completely
     if(already_detected)
     {
-        LOG_INFO("[CorsairHS80] Already detected - skipping duplicate registration");
+        LOG_DEBUG("[CorsairHS80] Already detected - skipping");
         return;
     }
     
-    LOG_INFO("[CorsairHS80] ===== DETECTOR CALLED (ZeroMQ Mode) =====");
+    // If server check previously failed, skip for a while to prevent spam
+    if(server_check_failed)
+    {
+        LOG_DEBUG("[CorsairHS80] Server was unavailable in previous check - skipping rescan");
+        // TODO: Could add a timer here to retry after X minutes
+        return;
+    }
     
-    // Try to connect to HeadsetControl ZeroMQ server
+    LOG_INFO("[CorsairHS80] ===== DETECTOR CALLED (ZeroMQ API Mode) =====");
+    
+    // Try to connect to HeadsetControl ZeroMQ server (fast 500ms timeout)
     std::string endpoint = "tcp://localhost:5555";
     
     if(!CheckHeadsetControlServer(endpoint))
     {
-        LOG_INFO("[CorsairHS80] HeadsetControl server not available or not running");
-        LOG_INFO("[CorsairHS80] Start the server with: headsetcontrol -d 1b1c:0a6b -S");
+        LOG_INFO("[CorsairHS80] HeadsetControl server not available (checked via API)");
+        LOG_INFO("[CorsairHS80] To enable: Start HeadsetControl with 'headsetcontrol -d 1b1c:0a6b -S'");
+        server_check_failed = true; // Mark as failed to skip future rescans
         return;
     }
 
-    LOG_INFO("[CorsairHS80] Corsair HS80 detected via ZeroMQ, creating controller");
+    LOG_INFO("[CorsairHS80] Corsair HS80 detected via API, creating controller");
 
     CorsairHS80Controller* controller = new CorsairHS80Controller(endpoint);
 
@@ -89,7 +101,7 @@ void DetectCorsairHS80Controllers()
     ResourceManager::get()->RegisterRGBController(rgb_controller);
     
     already_detected = true;
-    LOG_INFO("[CorsairHS80] Controller registered successfully");
+    LOG_INFO("[CorsairHS80] Controller registered successfully via ZeroMQ API");
 }
 
 REGISTER_DETECTOR("Corsair HS80 RGB Wireless (ZeroMQ)", DetectCorsairHS80Controllers);

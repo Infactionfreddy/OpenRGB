@@ -33,15 +33,19 @@ bool HeadsetControlClient::Connect()
         context = new zmq::context_t(1);
         socket = new zmq::socket_t(*context, ZMQ_COMPAT_REQ);  // Compatible socket type
         
-        // Set timeouts (compatible with all cppzmq versions)
-        int timeout = 5000; // 5 seconds
+        // Set SHORT timeouts to prevent blocking UI (500ms = 0.5 seconds)
+        int timeout = 500; // 500 milliseconds - fast fail if server not available
         ZMQ_COMPAT_SET_SOCKOPT(*socket, ZMQ_COMPAT_RCVTIMEO, timeout);
         ZMQ_COMPAT_SET_SOCKOPT(*socket, ZMQ_COMPAT_SNDTIMEO, timeout);
+        
+        // Set linger to 0 to prevent hanging on disconnect
+        int linger = 0;
+        ZMQ_COMPAT_SET_SOCKOPT(*socket, ZMQ_COMPAT_LINGER, linger);
         
         socket->connect(endpoint);
         connected = true;
         
-        LOG_INFO("[HeadsetControl] Connected to %s", endpoint.c_str());
+        LOG_INFO("[HeadsetControl] Connected to %s (timeout: %dms)", endpoint.c_str(), timeout);
         return true;
     }
     catch (const zmq::error_t& e)
@@ -75,7 +79,7 @@ std::string HeadsetControlClient::SendRequest(const std::string& request)
 {
     if (!connected)
     {
-        LOG_ERROR("[HeadsetControl] Not connected");
+        LOG_DEBUG("[HeadsetControl] Not connected - cannot send request");
         return "";
     }
 
@@ -96,12 +100,20 @@ std::string HeadsetControlClient::SendRequest(const std::string& request)
             return response;
         }
         
-        LOG_ERROR("[HeadsetControl] No response received");
+        LOG_DEBUG("[HeadsetControl] No response received (timeout after 500ms)");
         return "";
     }
     catch (const zmq::error_t& e)
     {
-        LOG_ERROR("[HeadsetControl] Request failed: %s", e.what());
+        // EAGAIN = timeout (expected when server not running)
+        if (e.num() == EAGAIN)
+        {
+            LOG_DEBUG("[HeadsetControl] Request timeout (server not responding)");
+        }
+        else
+        {
+            LOG_ERROR("[HeadsetControl] Request failed: %s (errno: %d)", e.what(), e.num());
+        }
         return "";
     }
 }
