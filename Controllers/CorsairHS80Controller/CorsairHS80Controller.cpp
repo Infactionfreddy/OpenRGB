@@ -279,8 +279,8 @@ void CorsairHS80Controller::KeepaliveLoop()
     
     while(keepalive_running)
     {
-        // Wait 25ms (40 checks per second for ultra-responsive debouncing)
-        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    // Wait 17ms (ca. 60 Checks pro Sekunde für echte 60 FPS)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
         
         if(!keepalive_running) break;
         
@@ -295,9 +295,9 @@ void CorsairHS80Controller::KeepaliveLoop()
             last_pending_count = current_pending;
         }
         
-        // Send if colors dirty AND stable for 75ms (3 checks * 25ms)
-        // Optimized from 200ms for faster response while still coalescing rapid changes
-        if(colors_dirty && milliseconds_since_update >= 75)
+        // Send if colors dirty AND stable for 15ms (sehr schnelle Updates, ca. 66 FPS)
+        // Achtung: Kann zu höherer Last führen
+        if(colors_dirty && milliseconds_since_update >= 12)
         {
             LOG_INFO("[CorsairHS80Controller] Debounce complete - sending coalesced update");
             SendAllColors();

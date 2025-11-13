@@ -309,43 +309,79 @@ bool HeadsetControlClient::GetInfo(DeviceInfo& info)
     std::string response = SendRequest("GET_INFO");
     if (response.empty())
     {
+        printf("[HeadsetControl] GetInfo: No response received\n");
         return false;
     }
+    
+    printf("[HeadsetControl] GetInfo response: %s\n", response.c_str());
     
     std::string status, data;
     if (!ParseResponse(response, status, data))
     {
+        printf("[HeadsetControl] GetInfo: Failed to parse response\n");
         LOG_ERROR("[HeadsetControl] Failed to parse info response");
         return false;
     }
     
+    printf("[HeadsetControl] GetInfo parsed - status: %s, data: %s\n", status.c_str(), data.c_str());
+    
     if (status != "OK")
     {
+        printf("[HeadsetControl] GetInfo: Request failed with status: %s\n", status.c_str());
         LOG_ERROR("[HeadsetControl] Info request failed: %s", data.c_str());
         return false;
     }
     
-    // Parse data format: "vendor:1b1c,product:0a6b,name:Corsair HS80"
-    size_t vendor_pos = data.find("vendor:");
-    size_t product_pos = data.find("product:");
-    size_t name_pos = data.find("name:");
+    // Parse data format: "Name=Corsair HS80 RGB,Vendor=1b1c,Product=0a6b"
+    // or old format: "vendor:1b1c,product:0a6b,name:Corsair HS80"
+    size_t vendor_pos = data.find("Vendor=");
+    if (vendor_pos == std::string::npos)
+        vendor_pos = data.find("vendor:");
+        
+    size_t product_pos = data.find("Product=");
+    if (product_pos == std::string::npos)
+        product_pos = data.find("product:");
+        
+    size_t name_pos = data.find("Name=");
+    if (name_pos == std::string::npos)
+        name_pos = data.find("name:");
     
     if (vendor_pos != std::string::npos && product_pos != std::string::npos)
     {
-        std::string vendor_str = data.substr(vendor_pos + 7, 4);
-        std::string product_str = data.substr(product_pos + 8, 4);
+        // Skip "Vendor=" or "vendor:"
+        int vendor_skip = (data[vendor_pos] == 'V') ? 7 : 7;
+        int product_skip = (data[product_pos] == 'P') ? 8 : 8;
+        
+        // Find comma after vendor
+        size_t vendor_end = data.find(",", vendor_pos);
+        size_t product_end = data.find(",", product_pos);
+        if (product_end == std::string::npos)
+            product_end = data.length();
+        
+        std::string vendor_str = data.substr(vendor_pos + vendor_skip, (vendor_end - vendor_pos) - vendor_skip);
+        std::string product_str = data.substr(product_pos + product_skip, (product_end - product_pos) - product_skip);
+        
+        printf("[HeadsetControl] Parsing vendor='%s', product='%s'\n", vendor_str.c_str(), product_str.c_str());
         
         info.vendor_id = std::stoul(vendor_str, nullptr, 16);
         info.product_id = std::stoul(product_str, nullptr, 16);
         
         if (name_pos != std::string::npos)
         {
-            info.name = data.substr(name_pos + 5);
+            int name_skip = (data[name_pos] == 'N') ? 5 : 5;
+            size_t name_end = data.find(",", name_pos);
+            if (name_end == std::string::npos)
+                name_end = data.length();
+            info.name = data.substr(name_pos + name_skip, (name_end - name_pos) - name_skip);
         }
+        
+        printf("[HeadsetControl] GetInfo SUCCESS: %s (VID:%04x PID:%04x)\n", 
+               info.name.c_str(), info.vendor_id, info.product_id);
         
         return true;
     }
     
+    printf("[HeadsetControl] GetInfo: Could not find vendor/product in data\n");
     return false;
 }
 

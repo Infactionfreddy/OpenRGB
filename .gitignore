@@ -43,7 +43,6 @@ Thumbs.db
 !dependencies/**/*.exe
 *.bat
 !dependencies/**/*.bat
-!scripts/**/*.bat
 
 # C++ objects and libs
 *.a
